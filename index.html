@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الهروب المرعبة</title>
+    <style>
+        body {
+            background-color: #111;
+            color: #fff;
+            font-family: Tahoma, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        #game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #222;
+            border: 3px solid #555;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+        h1 {
+            color: #c0392b;
+        }
+        .room-desc {
+            font-size: 18px;
+            margin: 20px 0;
+            line-height: 1.6;
+        }
+        button {
+            background-color: #c0392b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+        }
+        button:hover {
+            background-color: #e74c3c;
+        }
+        #status-bar {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>الهروب من البيت المرعب</h1>
+    <div id="room-description" class="room-desc">أنت محبوس في غرفة مظلمة ومخيفة. العجوز المرعبة تبحث عنك في الخارج! يجب أن تجد المفتاح وتفتح الباب الرئيسي للنجاة بحياتك قبل فوات الأوان.</div>
+    <div id="actions">
+        <!-- الأزرار تتغير ديناميكياً عبر JavaScript -->
+    </div>
+    <div id="status-bar">الحالة: المحاولة الأولى (احذر الأصوات العالية!)</div>
+</div>
+
+<script>
+    let gameState = {
+        location: 'room',
+        hasKey: false,
+        hasHammer: false,
+        doorBlocked: true,
+        daysLeft: 5
+    };
+
+    function updateGame() {
+        const descDiv = document.getElementById('room-description');
+        const actionsDiv = document.getElementById('actions');
+        const statusDiv = document.getElementById('status-bar');
+
+        statusDiv.innerHTML = `الأيام المتبقية للهروب: ${gameState.daysLeft} | معك مفتاح: ${gameState.hasKey ? 'نعم 🔑' : 'لا ❌'} | معك مطرقة: ${gameState.hasHammer ? 'نعم 🔨' : 'لا ❌'}`;
+        
+        actionsDiv.innerHTML = '';
+
+        if (gameState.location === 'room') {
+            descDiv.innerHTML = "أنت في غرفة النوم المقفلة. يوجد سرير قديم ودولاب ملابس.";
+            addBtn("بحث تحت السرير", searchBed);
+            addBtn("فتح دولاب الملابس", searchCloset);
+            addBtn("الخروج إلى الممر", () => changeLocation('hallway'));
+        } 
+        else if (gameState.location === 'hallway') {
+            descDiv.innerHTML = "أنت في الممر المظلم. تسمع خطوات العجوز تقترب ببطء... ماذا ستفعل؟";
+            addBtn("الذهاب إلى الباب الرئيسي", () => changeLocation('door'));
+            addBtn("النزول إلى القبو المظلم", () => changeLocation('basement'));
+            addBtn("العودة لغرفة النوم", () => changeLocation('room'));
+        }
+        else if (gameState.location === 'basement') {
+            descDiv.innerHTML = "القبو بارد ومهجور ورائحة المكان مخيفة.";
+            if (!gameState.hasHammer) {
+                addBtn("التقاط المطرقة من على الطاولة", takeHammer);
+            } else {
+                descDiv.innerHTML += "<br>لا يوجد شيء مهم هنا الآن.";
+            }
+            addBtn("الصعود للممر", () => changeLocation('hallway'));
+        }
+        else if (gameState.location === 'door') {
+            descDiv.innerHTML = "هذا هو باب الخروج الرئيسي، لكنه مغلق بقفل حديدي وعوائق خشبية.";
+            addBtn("محاولة فتح الباب بالمفتاح", tryUnlockDoor);
+            addBtn("العودة للممر", () => changeLocation('hallway'));
+        }
+    }
+
+    function addBtn(text, func) {
+        const btn = document.createElement('button');
+        btn.innerText = text;
+        btn.onclick = func;
+        document.getElementById('actions').appendChild(btn);
+    }
+
+    function changeLocation(loc) {
+        gameState.location = loc;
+        updateGame();
+    }
+
+    function searchBed() {
+        if (!gameState.hasKey) {
+            gameState.hasKey = true;
+            alert("رائع! لقد عثرت على المفتاح الصغير مخبأً تحت الوسادة.");
+        } else {
+            alert("لا يوجد شيء آخر هنا.");
+        }
+        updateGame();
+    }
+
+    function searchCloset() {
+        // احتمالية سماع العجوز للصوت
+        if (Math.random() > 0.5) {
+            alert("أصدرت صوتاً عالياً! حضرت العجوز بسرعة وأعادتك للغرفة وفقدت يوماً.");
+            gameState.daysLeft--;
+            checkGameOver();
+        } else {
+            alert("فتحت الدولاب بهدوء، لم تجد شيئاً مفيداً.");
+        }
+        updateGame();
+    }
+
+    function takeHammer() {
+        gameState.hasHammer = true;
+        alert("أخذت المطرقة الثقيلة!");
+        updateGame();
+    }
+
+    function tryUnlockDoor() {
+        if (gameState.hasKey) {
+            alert("تهانينا! لقد فتحت القفل وهربت من البيت المرعب بنجاح وانتصرت في اللعبة! 🎉");
+            location.reload();
+        } else {
+            alert("الباب مقفل يا صديقي! تحتاج إلى مفتاح أولاً.");
+        }
+    }
+
+    function checkGameOver() {
+        if (gameState.daysLeft <= 0) {
+            alert("انتهت الأيام الـ 5.. أمسكت بك العجوز! 💀 انتهت اللعبة.");
+            location.reload();
+        }
+    }
+
+    // تشغيل اللعبة لأول مرة
+    updateGame();
+</script>
+
+</body>
+</html>
